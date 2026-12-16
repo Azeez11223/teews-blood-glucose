@@ -1,0 +1,96 @@
+name: sweety
+
+x-server: &server
+  build: ./server
+
+x-db: &db
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: sweety
+  DB_NAME: sweety
+  DB_PASSWORD: ${SWEETY_DB_PASSWORD:?Run npm run docker:setup first}
+  TZ: ${SWEETY_TIMEZONE:-UTC}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sweety
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: ${SWEETY_DB_PASSWORD:?Run npm run docker:setup first}
+      TZ: ${SWEETY_TIMEZONE:-UTC}
+    command: ["postgres", "-c", "timezone=${SWEETY_TIMEZONE:-UTC}"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sweety", "-d", "sweety"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *server
+    environment: *db
+    command: ["node", "migrate.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    environment:
+      <<: *db
+      JWT_SECRET: ${SWEETY_JWT_SECRET:?Run npm run docker:setup first}
+      TWO_FACTOR_KEY: ${TWO_FACTOR_KEY:?Run npm run docker:setup first}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY_HOPS: 1
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/db-test').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    restart: unless-stopped
+
+  worker:
+    <<: *server
+    command: ["node", "worker.js"]
+    environment:
+      <<: *db
+      REDIS_URL: redis://redis:6379
+      REMINDER_CRON: "${REMINDER_CRON:-0 20 * * *}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./client
+    ports:
+      - "127.0.0.1:${SWEETY_WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:

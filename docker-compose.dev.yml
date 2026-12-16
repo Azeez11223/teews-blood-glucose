@@ -1,0 +1,10 @@
+# Optional, isolated Redis for developers who already have a PostgreSQL database.
+name: sweety-dev
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--requirepass", "${DEV_REDIS_PASSWORD:?Run npm run dev:redis}", "--save", "", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    tmpfs:
+      - /data

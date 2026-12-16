@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title description">
+  <title id="title">Sweety — application architecture</title>
+  <desc id="description">Patients, doctors, admins and super admins use a React client. In Docker Compose, nginx serves the web app and proxies API requests to Express. Express checks authorization in PostgreSQL before looking up reports in Redis. A BullMQ worker uses Redis to schedule daily checks and writes reminders to PostgreSQL. The browser polls the API for notifications. Local development uses Vite and a separate database.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", "Liberation Sans", Arial, sans-serif; fill: #153b3a }
+      .title { font-size: 40px; font-weight: 700; letter-spacing: -1px }
+      .heading { font-size: 26px; font-weight: 700 }
+      .label { font-size: 16px; font-weight: 700; letter-spacing: 1.8px; fill: #086b5c }
+      .copy { font-size: 20px; fill: #3f5a60 }
+      .small { font-size: 18px; fill: #436164 }
+      .role { font-size: 20px; font-weight: 700 }
+      .mono { font: 18px Consolas, "Liberation Mono", monospace; fill: #086b5c }
+      .card { fill: #fff; stroke: #c9ddd9; stroke-width: 2 }
+      .flow { fill: none; stroke: #11816e; stroke-width: 3; marker-start: url(#green); marker-end: url(#green) }
+      .job { fill: none; stroke: #7150af; stroke-width: 3; stroke-dasharray: 7 5; marker-start: url(#purple); marker-end: url(#purple) }
+      .icon { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+    </style>
+    <marker id="green" orient="auto-start-reverse" markerWidth="8" markerHeight="8" refX="7" refY="4"><path d="M1 1 7 4 1 7Z" fill="#11816e"/></marker>
+    <marker id="purple" orient="auto-start-reverse" markerWidth="8" markerHeight="8" refX="7" refY="4"><path d="M1 1 7 4 1 7Z" fill="#7150af"/></marker>
+  </defs>
+  <rect width="1600" height="1120" fill="#f7faf9"/>
+  <rect x="48" y="30" width="56" height="56" rx="16" fill="#087562"/>
+  <path class="icon" stroke="#fff" d="M76 39C69 50 62 57 62 64a14 14 0 0 0 28 0c0-7-7-14-14-25Z M69 65a7 7 0 0 0 6 6"/>
+  <text x="122" y="71" class="title">Sweety · System architecture</text>
+  <path class="flow" d="M1050 59h59"/>
+  <text x="1122" y="65" class="small">Request / response</text>
+  <path class="job" d="M1314 59h59"/>
+  <text x="1386" y="65" class="small">Background work</text>
+
+  <!-- React runs in the browser, outside the Compose network. -->
+  <rect x="48" y="113" width="1504" height="156" rx="20" class="card"/>
+  <text x="78" y="156" class="heading">React web app</text>
+  <text x="289" y="155" class="copy">Vite build · shadcn/ui · Tailwind CSS · Recharts · Axios</text>
+  <text x="1520" y="154" text-anchor="end" class="label">BROWSER</text>
+  <g fill="#eef6f4">
+    <rect x="76" y="176" width="350" height="74" rx="12"/>
+    <rect x="442" y="176" width="350" height="74" rx="12"/>
+    <rect x="808" y="176" width="350" height="74" rx="12"/>
+    <rect x="1174" y="176" width="350" height="74" rx="12"/>
+  </g>
+  <g class="role">
+    <text x="94" y="204">Patient</text>
+    <text x="460" y="204">Doctor</text>
+    <text x="826" y="204">Admin</text>
+    <text x="1192" y="204">Super Admin</text>
+  </g>
+  <g class="small">
+    <text x="94" y="231">Readings, reports and sharing</text>
+    <text x="460" y="231">Shared records and advice</text>
+    <text x="826" y="231">Account and doctor reviews</text>
+    <text x="1192" y="231">Admins, analytics and settings</text>
+  </g>
+
+  <rect x="48" y="310" width="1504" height="688" rx="24" stroke="#92bdb3" stroke-dasharray="9 6" stroke-width="2" fill="#eaf4f1"/>
+  <path class="flow" d="M800 273v83"/>
+  <text x="820" y="298" class="small">HTTP · localhost:8080</text>
+  <text x="82" y="344" class="label">DOCKER COMPOSE</text>
+  <text x="1518" y="344" class="small" text-anchor="end">Only the web port is published</text>
+  <rect x="84" y="360" width="1432" height="80" rx="15" class="card"/>
+  <g class="icon" stroke="#087562" transform="translate(113 385)">
+    <rect width="38" height="30" rx="4"/><path d="M0 9h38M7 5h1m5 0h1M10 20h18m-5-5 5 5-5 5"/>
+  </g>
+  <text x="170" y="409" class="heading">nginx</text>
+  <text x="298" y="407" class="copy">Serves the React build and forwards requests under /api to Express.</text>
+  <text x="1485" y="407" class="mono" text-anchor="end">web:80</text>
+  <path class="flow" d="M800 444v47"/>
+  <text x="820" y="474" class="small">REST / JSON · notification inbox polled every 30 seconds</text>
+
+  <rect x="84" y="495" width="1432" height="153" rx="17" fill="#104e48"/>
+  <path class="icon" transform="translate(114 518)" stroke="#94ebcf" d="M18 0 34 6v11c0 10-6 16-16 21C8 33 2 27 2 17V6Z M10 18l6 6 11-13"/>
+  <text x="170" y="546" class="heading" style="fill:white">Node.js + Express API</text>
+  <text x="1485" y="545" class="mono" text-anchor="end" style="fill:#b0f4dc">api:5000</text>
+  <text x="116" y="582" class="copy" style="fill:#e1f5ef">bcrypt login · JWT sessions · role and account checks · readings · reports · advice · notifications · administration</text>
+  <path d="M116 598H1484" stroke="#467a73"/>
+  <text x="116" y="629" class="copy" style="fill:#c4fae9;font-weight:600">Doctor requests require approval and an active patient grant before any report lookup, including cache hits.</text>
+
+  <path class="flow" d="M302 652v73"/>
+  <path class="flow" d="M1298 652v73"/>
+  <text x="322" y="696" class="copy">SQL reads and writes</text>
+  <text x="1277" y="696" text-anchor="end" class="copy">Report lookup and invalidation</text>
+  <path class="job" d="M524 829H584"/>
+  <path class="job" d="M1016 829h60"/>
+
+  <rect x="84" y="729" width="436" height="203" rx="17" class="card"/>
+  <g class="icon" stroke="#186783" transform="translate(110 752)">
+    <ellipse cx="17" cy="7" rx="16" ry="6"/><path d="M1 7v22c0 8 32 8 32 0V7M1 18c0 8 32 8 32 0"/>
+  </g>
+  <text x="159" y="780" class="heading">PostgreSQL 17</text>
+  <text x="493" y="779" class="mono" text-anchor="end">:5432</text>
+  <text x="110" y="817" class="label" style="fill:#186783">PERMANENT RECORDS</text>
+  <g class="copy">
+    <text x="110" y="850">Accounts, roles and report_access</text>
+    <text x="110" y="880">Readings, advice and replies</text>
+    <text x="110" y="910">Notifications, audit logs and settings</text>
+  </g>
+  <rect x="588" y="729" width="424" height="203" rx="17" fill="#faf8ff" stroke="#c9bce6" stroke-width="2"/>
+  <g class="icon" stroke="#7150af" transform="translate(613 752)">
+    <circle cx="18" cy="18" r="16"/><path d="M18 8v11l7 4"/>
+  </g>
+  <text x="663" y="780" class="heading">BullMQ worker</text>
+  <text x="614" y="817" class="label" style="fill:#7150af">DAILY AT 20:00 · DATABASE TIME</text>
+  <g class="copy">
+    <text x="614" y="850">Checks active patients for fewer</text>
+    <text x="614" y="880">than four readings and saves one</text>
+    <text x="614" y="910">reminder per day in PostgreSQL.</text>
+  </g>
+  <rect x="1080" y="729" width="436" height="203" rx="17" class="card"/>
+  <g class="icon" stroke="#b44d3f" transform="translate(1106 753)">
+    <path d="M1 10 19 2l18 8-18 8Zm0 8 18 8 18-8M1 26l18 8 18-8"/>
+  </g>
+  <text x="1158" y="780" class="heading">Redis 7.4</text>
+  <text x="1489" y="779" class="mono" text-anchor="end">:6379</text>
+  <text x="1106" y="817" class="label" style="fill:#a34336">REPORT CACHE + JOB QUEUE</text>
+  <g class="copy">
+    <text x="1106" y="850">Five-minute report cache, cleared</text>
+    <text x="1106" y="880">when a patient's readings change.</text>
+    <text x="1106" y="910">Stores BullMQ schedules and jobs.</text>
+  </g>
+  <text x="86" y="974" class="label">STARTUP</text>
+  <text x="194" y="975" class="copy">PostgreSQL ready → migrate schema → start API and worker</text>
+  <text x="1515" y="975" text-anchor="end" class="small">If Redis is offline, reports come from PostgreSQL.</text>
+
+  <text x="52" y="1043" class="label">LOCAL DEVELOPMENT · SEPARATE DATA</text>
+  <text x="52" y="1082" class="mono">npm run dev:redis</text>
+  <text x="266" y="1082" class="copy">Vite :5173 → Express :5000 → existing PostgreSQL + temporary Redis :6380</text>
+  <text x="1548" y="1082" text-anchor="end" class="small">API port can change if busy.</text>
+</svg>

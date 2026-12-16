@@ -1,0 +1,18 @@
+{
+  "name": "sweety-blood-glucose-tracker",
+  "private": true,
+  "scripts": {
+    "docker:setup": "node docker-setup.mjs",
+    "docker:up": "npm run docker:setup && docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:test": "docker compose exec -T -e TEST_REDIS_URL=redis://redis:6379/15 api npm test",
+    "predev:redis": "npm --prefix server run migrate",
+    "dev:redis": "node dev.mjs --redis",
+    "predev": "npm --prefix server run migrate",
+    "dev": "node dev.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "get-port": "^7.2.0"
+  }
+}
