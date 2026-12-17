@@ -1,10 +1,9 @@
 const express = require("express");
-const bcrypt = require("bcrypt");
 const { rateLimit } = require("express-rate-limit");
 const { TOTP } = require("otpauth");
 const QRCode = require("qrcode");
 const auth = require("../middleware/authMiddleware");
-const { verifyGoogle } = require("../google");
+const confirmIdentity = require("../middleware/confirmIdentity");
 const { sessionToken, encrypt, recoverySet, withFactor, consumeCode } = require("../two-factor");
 const { check, audit } = require("../lib");
 const pool = require("../db");
@@ -25,19 +24,6 @@ router.use(rateLimit({
     standardHeaders: "draft-7", legacyHeaders: false,
     message: { message: "Too many attempts. Try again in 5 minutes." },
 }));
-
-async function confirmIdentity(req, res, next) {
-    const { password, credential } = req.body ?? {};
-    const { rows } = await pool.query("SELECT password_hash, google_sub FROM users WHERE id=$1", [req.user.id]);
-    if (rows[0].google_sub) {
-        const identity = await verifyGoogle(credential);
-        check(identity.sub === rows[0].google_sub, "Choose the Google account you used to sign in.", 403);
-    } else {
-        check(typeof password === "string" && Buffer.byteLength(password) <= 72 &&
-            await bcrypt.compare(password, rows[0].password_hash), "Incorrect current password.", 403);
-    }
-    next();
-}
 
 router.post("/setup", confirmIdentity, async (req, res) => {
     const { id, email } = req.user;

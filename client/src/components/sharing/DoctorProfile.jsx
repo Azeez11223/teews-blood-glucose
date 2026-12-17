@@ -7,8 +7,18 @@ import useAction from "@/hooks/useAction";
 import useResource from "@/hooks/useResource";
 import api from "@/services/api";
 
-export default function DoctorProfile({ refresh }) {
-  const { data, error, retry } = useResource("/doctor-profile", 0, 30000);
+export function CredentialFields({ profile }) {
+  return <>
+    <Field label="Specialization" name="specialization" defaultValue={profile.specialization ?? ""} required maxLength={120} />
+    <Field label="Qualification" name="qualification" defaultValue={profile.qualification ?? ""} required maxLength={180} />
+    <Field label="Medical registration number" name="registration_number" defaultValue={profile.registration_number ?? ""} required maxLength={80} />
+    <Field label="Years of experience" name="experience_years" type="number" min={0} max={90}
+      defaultValue={profile.experience_years ?? ""} required />
+  </>;
+}
+
+export default function DoctorProfile({ refresh, revision }) {
+  const { data, error, retry } = useResource("/doctor-profile", revision, 30000);
   const action = useAction();
   if (!data) return <LoadState error={error} retry={retry} />;
   const { profile } = data;
@@ -16,7 +26,7 @@ export default function DoctorProfile({ refresh }) {
   function submit(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    action.run(() => api.put("/doctor-profile", fields), () => { retry(); refresh(); });
+    action.run(() => api.put("/doctor-profile", fields), refresh);
   }
   return (
     <Card className="min-w-0 gap-4 p-6">
@@ -31,11 +41,7 @@ export default function DoctorProfile({ refresh }) {
       {profile.review_note && <p className="bg-muted rounded-md p-3 text-sm wrap-anywhere">Review: {profile.review_note}</p>}
       <form onSubmit={submit} key={profile.submission}>
         <fieldset className="grid gap-5 md:grid-cols-2" disabled={verified || action.pending}>
-          <Field label="Specialization" name="specialization" defaultValue={profile.specialization ?? ""} required maxLength={120} />
-          <Field label="Qualification" name="qualification" defaultValue={profile.qualification ?? ""} required maxLength={180} />
-          <Field label="Medical registration number" name="registration_number" defaultValue={profile.registration_number ?? ""} required maxLength={80} />
-          <Field label="Years of experience" name="experience_years" type="number" min={0} max={90}
-            defaultValue={profile.experience_years ?? ""} required />
+          <CredentialFields profile={profile} />
           {!verified && <Button className="justify-self-start">Submit for review</Button>}
           <ActionError error={action.error} />
         </fieldset>

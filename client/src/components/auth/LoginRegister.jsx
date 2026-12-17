@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import api, { errorMessage } from "@/services/api";
 import GoogleButton from "./GoogleButton";
+import ForgotPassword from "./ForgotPassword";
 
 export default function LoginRegister({ onLogin, expired }) {
   const [registering, setRegistering] = useState(false);
@@ -18,6 +19,8 @@ export default function LoginRegister({ onLogin, expired }) {
   const [challenge, setChallenge] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [google, setGoogle] = useState(null);
+  const [resetEmail, setResetEmail] = useState(null);
+  const [loginEmail, setLoginEmail] = useState("");
   const [message, setMessage] = useState(expired
     ? { type: "info", text: "Your session expired. Please sign in again." }
     : null);
@@ -78,6 +81,13 @@ export default function LoginRegister({ onLogin, expired }) {
     setMessage(null);
   }
 
+  function closeReset(email, success) {
+    setResetEmail(null);
+    setLoginEmail(email);
+    setVisible(false);
+    setMessage(success ? { type: "success", text: success } : null);
+  }
+
   return (
     <main className="bg-card relative grid min-h-svh p-3 sm:p-5 md:grid-cols-2">
       <aside className="hidden flex-col overflow-hidden rounded-3xl bg-[#d9f2ed] text-[#073e3b] md:flex dark:brightness-75">
@@ -98,6 +108,8 @@ export default function LoginRegister({ onLogin, expired }) {
       <section className="flex min-w-0 items-center justify-center px-4 py-16 sm:px-10">
         <div className="w-full min-w-0 max-w-[390px]">
           <div className="mb-12 md:hidden"><Brand /></div>
+          {resetEmail !== null ? <ForgotPassword initialEmail={resetEmail} onClose={closeReset} /> : (
+          <>
           <h1 className="text-[2.15rem] leading-tight font-semibold tracking-tight">
             {challenge ? "Verify your sign-in" : google ? "Finish your sign-up" : registering ? "Create your account" : "Welcome back"}
           </h1>
@@ -142,11 +154,19 @@ export default function LoginRegister({ onLogin, expired }) {
               <Label htmlFor="email">Email address</Label>
               <div className="relative">
                 <Mail className="text-muted-foreground absolute top-3.5 left-3.5 size-4.5" />
-                <Input id="email" name="email" type="email" autoComplete="email" className="h-12 pl-10" placeholder="you@example.com" maxLength={150} required />
+                <Input id="email" name="email" type="email" defaultValue={loginEmail} autoComplete="email" className="h-12 pl-10" placeholder="you@example.com" maxLength={150} required />
               </div>
             </div>}
             {!google && <div className={challenge ? "hidden" : "grid gap-2.5"}>
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="password">Password</Label>
+                {!registering && !challenge && (
+                  <Button type="button" variant="link" className="h-auto p-0 text-sm" disabled={pending}
+                    onClick={event => setResetEmail(event.currentTarget.form.elements.email.value)}>
+                    Forgot password?
+                  </Button>
+                )}
+              </div>
               <div className="relative">
                 <LockKeyhole className="text-muted-foreground absolute top-3.5 left-3.5 size-4.5" />
                 <Input
@@ -199,6 +219,8 @@ export default function LoginRegister({ onLogin, expired }) {
               </Button>
             </p>}
           </form>
+          </>
+          )}
         </div>
       </section>
     </main>

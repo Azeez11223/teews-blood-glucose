@@ -3,7 +3,8 @@ const bcrypt = require("bcrypt");
 const pool = require("../db");
 const auth = require("../middleware/authMiddleware");
 const { allow, activeGrants } = require("../middleware/permissions");
-const { check, integer, text, accountFields, pagination, transaction, audit, notify } = require("../lib");
+const { check, integer, text, accountFields, pagination, transaction, audit, notify, notifyReviewers } = require("../lib");
+const { updateContact, profileFields, saveProfile } = require("../profiles");
 
 const router = express.Router();
 const superOnly = allow("super_admin");
@@ -47,25 +48,70 @@ router.get("/users", async (req, res) => {
     check(["", "verified", "pending", "rejected"].includes(verification), "Invalid review filter.");
     check(typeof search === "string" && !search.includes("\0") && search.length <= 150, "Invalid search.");
     const { rows } = await pool.query(
-        `SELECT u.id,u.name,u.email,u.role,u.is_active,u.created_at,dp.specialization,
+        `SELECT u.id,u.name,u.email,u.phone,u.role,u.is_active,u.created_at,dp.specialization,
                 dp.verification_status,dp.verified_at,dp.verified_by, count(*) OVER()::int AS total
          FROM users u LEFT JOIN doctor_profiles dp ON dp.user_id=u.id
          WHERE u.role=ANY($1::text[]) AND ($2='' OR u.is_active=($2='active'))
            AND ($3='' OR dp.verification_status=$3)
-           AND strpos(lower(u.name || ' ' || u.email),lower($4))>0
+           AND strpos(lower(concat_ws(' ',u.name,u.email,u.phone)),lower($4))>0
          ORDER BY u.id DESC LIMIT $5 OFFSET $6`,
         [role ? [role] : roles, status, verification, search.trim(), limit, offset]);
     res.json({ users: rows, page, limit, total: rows[0]?.total ?? 0 });
 });
 
+// Administrative reads are audited separately and never create a doctor grant.
+router.get("/patients/:id/record", async (req, res) => {
+    const id = integer(req.params.id);
+    const { page, limit, offset } = pagination(req.query);
+    const record = await transaction(async db => {
+        const { rows: [patient] } = await db.query(
+            `SELECT id,name,email,phone,is_active,created_at FROM users WHERE id=$1 AND role='patient'`, [id]);
+        check(patient, "Patient not found.", 404);
+        const { rows: [summary] } = await db.query(
+            `SELECT count(*)::int AS total, min(glucose_value) AS lowest, max(glucose_value) AS highest,
+                    round(avg(glucose_value),1) AS average, count(*) FILTER (WHERE is_sample)::int AS samples
+             FROM glucose_readings WHERE user_id=$1`, [id]);
+        const { rows: readings } = await db.query(
+            `SELECT id,reading_date,slot,glucose_value,is_sample FROM glucose_readings
+             WHERE user_id=$1 ORDER BY reading_date DESC, CASE slot WHEN 'Morning fasting' THEN 1
+                WHEN 'After breakfast' THEN 2 WHEN 'After lunch' THEN 3 ELSE 4 END LIMIT $2 OFFSET $3`,
+            [id, limit, offset]);
+        await audit(db, req.user.id, "patient.record_viewed", "record", id);
+        return { patient, summary, readings, page, limit, total: summary.total };
+    });
+    res.json(record);
+});
+
+router.patch("/users/:id/profile", superOnly, async (req, res) => {
+    res.json(await updateContact(req, integer(req.params.id)));
+});
+
 router.get("/doctors/:id", async (req, res) => {
     const { rows } = await pool.query(
-        `SELECT dp.*,u.name,u.email,u.is_active,reviewer.name AS reviewer
+        `SELECT dp.*,u.name,u.email,u.phone,u.is_active,reviewer.name AS reviewer
          FROM doctor_profiles dp JOIN users u ON u.id=dp.user_id
          LEFT JOIN users reviewer ON reviewer.id=dp.verified_by WHERE dp.user_id=$1`,
         [integer(req.params.id)]);
     check(rows.length, "Profile not found.", 404);
     res.json({ profile: rows[0] });
+});
+
+router.put("/doctors/:id", superOnly, async (req, res) => {
+    const id = integer(req.params.id);
+    const fields = profileFields(req.body ?? {});
+    await transaction(async db => {
+        const { rows: [profile] } = await db.query(
+            `SELECT dp.submission FROM doctor_profiles dp JOIN users u ON u.id=dp.user_id
+             WHERE dp.user_id=$1 AND u.role='doctor' FOR UPDATE OF dp`, [id]);
+        check(profile, "Doctor not found.", 404);
+        check(req.body.submission === profile.submission, "Profile changed. Reopen it before editing.", 409);
+        await saveProfile(db, id, fields, true);
+        await audit(db, req.user.id, "verification.credentials_updated", "verification", id);
+        await notify(db, id, "verification", id, "Professional profile updated",
+            "A Super Admin edited your credentials. Your profile needs review before patient access resumes.");
+        await notifyReviewers(db, id);
+    });
+    res.json({ message: "Credentials updated and submitted for review." });
 });
 
 router.patch("/doctors/:id", async (req, res) => {
@@ -115,8 +161,8 @@ router.patch("/users/:id/status", async (req, res) => {
 
 router.get("/audit", async (req, res) => {
     const { page, limit, offset } = pagination(req.query);
-    const types = ["account", "verification"];
-    if (req.user.role === "super_admin") types.push("sharing", "setting");
+    const types = ["account", "verification", "record"];
+    if (req.user.role === "super_admin") types.push("sharing", "setting", "medical", "consultation");
     const type = req.query.type;
     check(!type || types.includes(type), "Invalid event type.");
     const { rows } = await pool.query(

@@ -13,8 +13,10 @@ function Audit({ isSuper, revision }) {
   const [page, setPage] = useState(1);
   const [type, setType] = useState("");
   const { data, retry, error } = useResource(`/admin/audit?type=${type}&page=${page}&limit=15`, revision);
-  const types = { "": "All permitted events", account: "Accounts and roles", verification: "Doctor reviews" };
-  if (isSuper) Object.assign(types, { sharing: "Report access", setting: "Settings" });
+  const types = { "": "All permitted events", account: "Accounts and roles", verification: "Doctor reviews", record: "Patient record views" };
+  if (isSuper) Object.assign(types, {
+    sharing: "Report access", setting: "Settings", medical: "Health profile changes", consultation: "Consultation files",
+  });
   return (
     <Card className="min-w-0 p-5">
       <h2 className="text-xl font-semibold">Audit log</h2>
@@ -82,7 +84,10 @@ function Analytics({ revision }) {
           </div>
         ))}
       </dl>
-      <Button asChild className="justify-self-start"><a href="#verification">Review doctors ({data.pending})</a></Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild><a href="#users">Manage patients and doctors</a></Button>
+        <Button asChild variant="outline"><a href="#verification">Review doctors ({data.pending})</a></Button>
+      </div>
       {data.trend && (
         <Card className="min-w-0 p-5">
           <h2 className="text-lg font-semibold">Registrations · Last six months</h2>

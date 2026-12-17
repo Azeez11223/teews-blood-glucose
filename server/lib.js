@@ -10,20 +10,34 @@ function integer(value, min = 1, max = 2147483647) {
     return Number(value);
 }
 
+// The account primary key is permanent, unique, and assigned on every signup path.
+function patientCode(id) {
+    return `PAT-${String(id).padStart(8, "0")}`;
+}
+
 function text(value, label, max) {
     check(typeof value === "string" && !value.includes("\0") && value.trim() && value.trim().length <= max,
         `${label} is required (up to ${max} characters).`);
     return value.trim();
 }
 
-function accountFields(body, privileged = false) {
-    const name = text(body?.name, "Name", 100);
-    const email = text(body?.email, "Email", 150).toLowerCase();
+function emailAddress(value) {
+    const email = text(value, "Email", 150).toLowerCase();
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "Enter a valid email address.");
-    const password = body.password;
+    return email;
+}
+
+function validatePassword(password, privileged = false) {
     const min = privileged ? 12 : 6;
     check(typeof password === "string" && password.trim().length >= min && Buffer.byteLength(password) <= 72,
         `Password must be at least ${min} characters and at most 72 bytes.`);
+    return password;
+}
+
+function accountFields(body, privileged = false) {
+    const name = text(body?.name, "Name", 100);
+    const email = emailAddress(body?.email);
+    const password = validatePassword(body.password, privileged);
     return { name, email, password };
 }
 
@@ -64,4 +78,4 @@ function notifyReviewers(db, userId) {
         FROM users WHERE is_active AND role IN ('admin','super_admin')`, [userId]);
 }
 
-module.exports = { check, integer, text, accountFields, pagination, transaction, audit, notify, notifyReviewers };
+module.exports = { check, integer, patientCode, text, emailAddress, validatePassword, accountFields, pagination, transaction, audit, notify, notifyReviewers };

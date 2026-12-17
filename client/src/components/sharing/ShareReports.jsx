@@ -1,56 +1,25 @@
-import { useState } from "react";
 import { Stethoscope } from "lucide-react";
 import LoadState from "@/components/LoadState";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Confirm } from "@/components/Controls";
 import { Card } from "@/components/ui/card";
 import useResource from "@/hooks/useResource";
-import api, { errorMessage } from "@/services/api";
+import api from "@/services/api";
 import Chat from "./Chat";
+import DoctorFinder from "./DoctorFinder";
+import ConnectionRequests from "./ConnectionRequests";
 
-function AccessSettings({ refresh, history }) {
-  const { data, error, retry } = useResource("/sharing", 0, 30000);
-  const [code, setCode] = useState("");
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [failure, setFailure] = useState("");
-
-  async function updateAccess() {
-    setPending(true);
-    setMessage("");
-    setFailure("");
-    try {
-      const response = await api.post("/sharing", { doctorCode: code });
-      setMessage(response.data.message);
-      setCode("");
-      retry();
-      refresh();
-    } catch (error) {
-      setFailure(errorMessage(error));
-    } finally {
-      setPending(false);
-    }
-  }
+function AccessSettings({ refresh, revision, history }) {
+  const { data, error, retry } = useResource("/sharing", revision, 30000);
 
   return (
     <>
-      <form className="grid gap-3" onSubmit={(event) => {
-        event.preventDefault();
-        updateAccess();
-      }}>
-        <Label htmlFor="doctor-code">Doctor code</Label>
-        <Input id="doctor-code" required value={code} autoComplete="off"
-          placeholder="12-character code" onChange={(event) => setCode(event.target.value)} />
-        <Button type="submit" disabled={pending || !code.trim()}>Grant report access</Button>
-      </form>
-      {failure && <p role="alert" className="text-destructive text-sm">{failure}</p>}
-      {message && <p role="status" className="text-primary text-sm wrap-anywhere">{message}</p>}
+      <ConnectionRequests refresh={refresh} revision={revision} />
+      <DoctorFinder refresh={refresh} revision={revision} />
       <h3 className="border-t pt-4 text-sm font-medium">Doctors with access</h3>
       {!data ? <LoadState error={error} retry={retry} /> : !data.contacts.length ? (
-        <p className="text-muted-foreground text-sm">Only you can see your reports.</p>
+        <p className="text-muted-foreground text-sm">No doctor has access to your reports.</p>
       ) : (
         <ul className="divide-y">
           {data.contacts.map((doctor) => (
@@ -67,9 +36,9 @@ function AccessSettings({ refresh, history }) {
                 <Chat role="patient" accessId={doctor.access_id} />
                 <Confirm title={`Revoke access for ${doctor.name}?`}
                   description="Neither of you can send more messages. Your doctor loses access to your records and conversations. You keep your chat history and advice."
-                  trigger={<Button size="sm" variant="outline" disabled={pending}>Revoke</Button>}
+                  trigger={<Button size="sm" variant="outline">Revoke</Button>}
                   request={() => api.delete(`/sharing/${doctor.id}`)}
-                  onSuccess={() => { retry(); refresh(); setMessage(""); }} confirm="Revoke access" destructive />
+                  onSuccess={refresh} confirm="Revoke access" destructive />
               </div>
             </li>
           ))}
@@ -97,19 +66,19 @@ function AccessSettings({ refresh, history }) {
   );
 }
 
-const disclosure = "Use the code from an approved doctor. They can see your name, email, readings and reports, chat with you and send advice until you revoke access. They cannot change your readings.";
+const disclosure = "Choose an approved doctor or enter their 12-character code. You control doctor access. Administrators can separately view read-only glucose records, and those views are logged.";
 
-export function MyDoctors({ refresh }) {
+export function MyDoctors({ refresh, revision }) {
   return (
     <Card className="min-w-0 gap-4 p-6">
       <h2 className="text-xl font-semibold">My doctors</h2>
       <p className="text-muted-foreground text-sm">{disclosure}</p>
-      <AccessSettings refresh={refresh} history />
+      <AccessSettings refresh={refresh} revision={revision} history />
     </Card>
   );
 }
 
-export default function ShareReports({ refresh }) {
+export default function ShareReports({ refresh, revision }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -118,7 +87,7 @@ export default function ShareReports({ refresh }) {
       <DialogContent>
         <DialogTitle>Share reports</DialogTitle>
         <DialogDescription>{disclosure}</DialogDescription>
-        <AccessSettings refresh={refresh} />
+        <AccessSettings refresh={refresh} revision={revision} />
       </DialogContent>
     </Dialog>
   );

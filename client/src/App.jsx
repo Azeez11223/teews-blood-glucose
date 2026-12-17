@@ -6,13 +6,17 @@ import {
 import Brand from "@/components/Brand";
 import ThemeToggle from "@/components/ThemeToggle";
 import LoginRegister from "@/components/auth/LoginRegister";
+import ContactForm from "@/components/auth/ContactForm";
 import GlucoseForm from "@/components/readings/GlucoseForm";
 import ReadingHistory from "@/components/readings/ReadingHistory";
 import Reports from "@/components/reports/Reports";
+import Analytics from "@/components/reports/Analytics";
 import DoctorDashboard from "@/components/sharing/DoctorDashboard";
 import Chat from "@/components/sharing/Chat";
 import ShareReports, { MyDoctors } from "@/components/sharing/ShareReports";
+import { DashboardDoctors } from "@/components/sharing/DoctorFinder";
 import DoctorProfile from "@/components/sharing/DoctorProfile";
+import MedicalProfile from "@/components/sharing/MedicalProfile";
 import { AdviceList, CareSummary } from "@/components/advice/Advice";
 import { NotificationBell, NotificationHistory } from "@/components/Notifications";
 import LoadState from "@/components/LoadState";
@@ -20,9 +24,11 @@ import { Feedback } from "@/hooks/useAction";
 import useResource from "@/hooks/useResource";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import useAuth from "@/hooks/useAuth";
 import { formatDate, todayISO } from "@/lib/date";
+import { getStoredToken } from "@/lib/session";
 
 const AdminDashboard = lazy(() => import("@/components/admin/AdminDashboard"));
 const Security = lazy(() => import("@/components/auth/Security"));
@@ -35,10 +41,13 @@ const careLinks = [
 function navigation(user) {
   const links = [];
   if (user.role === "patient") {
-    links.push(["overview", "Dashboard", LayoutDashboard], ["doctors", "My doctors", Stethoscope], ...careLinks);
+    links.push(["overview", "Dashboard", LayoutDashboard], ["reports", "Glucose reports", ChartColumn],
+      ["readings", "Reading history", History], ["doctors", "My doctors", Stethoscope], ...careLinks,
+      ["profile", "My profile", UserCog]);
   } else if (user.role === "doctor") {
     if (user.verification_status === "verified") {
-      links.push(["patients", "Patient reports", ChartColumn], ["readings", "Reading history", History], ...careLinks);
+      links.push(["overview", "Dashboard", LayoutDashboard], ["patients", "Patient reports", ChartColumn],
+        ["readings", "Reading history", History], ...careLinks);
     }
     links.push(["profile", "My profile", Stethoscope]);
   } else if (["admin", "super_admin"].includes(user.role)) {
@@ -50,45 +59,53 @@ function navigation(user) {
   return [...links, ["notifications", "Notifications", Bell], ["security", "Security", LockKeyhole]];
 }
 
-function PatientDashboard({ section, revision, refresh, setNotice }) {
-  const [reportDate, setReportDate] = useState(todayISO);
-  if (section === "doctors") return <MyDoctors refresh={refresh} />;
-  if (section !== "overview") {
+function PatientDashboard({ section, revision, refresh, onReadingChange, reportDate, setReportDate }) {
+  if (section === "doctors") return <MyDoctors refresh={refresh} revision={revision} />;
+  if (section === "advice" || section === "follow-ups") {
     return <AdviceList followUps={section === "follow-ups"} revision={revision} refresh={refresh} />;
   }
-  function handleChange({ message, reading }) {
-    setNotice(message);
-    refresh();
-    if (reading) setReportDate(reading.reading_date);
-  }
-  return (
-    <>
-      <CareSummary revision={revision} />
-      <div className="grid min-w-0 gap-5 sm:gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
-        <Card className="gap-5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl tracking-tight">
-              <Plus className="text-primary size-5" />Add a reading
-            </CardTitle>
-          </CardHeader>
-          <CardContent><GlucoseForm onSaved={handleChange} /></CardContent>
-        </Card>
-        <Reports date={reportDate} setDate={setReportDate} revision={revision} />
-      </div>
-      <ReadingHistory revision={revision} onChange={handleChange} />
-    </>
-  );
+  if (section === "readings") return <ReadingHistory revision={revision} onChange={onReadingChange} />;
+  if (section === "reports") return <Reports date={reportDate} setDate={setReportDate} revision={revision} />;
+  return <>
+    <Analytics date={reportDate} setDate={setReportDate} revision={revision} />
+    <CareSummary revision={revision} />
+    <DashboardDoctors refresh={refresh} revision={revision} />
+  </>;
 }
 
-function Workspace({ user, section, revision, refresh, inbox, setNotice }) {
-  const [reportDate, setReportDate] = useState(todayISO);
+function Workspace({ user, section, revision, refresh, inbox, onReadingChange, reportDate, setReportDate, onProfile }) {
   const [accessId, setAccessId] = useState(null);
   const props = { section, revision, refresh };
   if (section === "notifications") return <NotificationHistory {...inbox} />;
   if (section === "security") return <Suspense fallback={<LoadState />}><Security /></Suspense>;
-  if (user.role === "patient") return <PatientDashboard {...props} setNotice={setNotice} />;
+  if (section === "profile" && ["patient", "doctor"].includes(user.role)) {
+    const token = getStoredToken();
+    return <>
+      <Card className="min-w-0 gap-4 p-5">
+        <h2 className="text-xl font-semibold">My profile</h2>
+        {user.role === "patient" ? <>
+          <div className="bg-accent flex w-fit flex-wrap items-center gap-3 rounded-lg px-4 py-3 text-sm">
+            <span>Patient ID</span>
+            <strong className="text-primary font-mono text-base select-all">{user.patient_code}</strong>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            Your ID, name, phone and email appear on PDF reports you and your authorized doctors download.
+          </p>
+        </> : <p className="text-muted-foreground text-sm">
+          Your phone number is private to you and account administrators. Your professional details and doctor code appear on shared PDF reports.
+        </p>}
+        <div className="max-w-lg">
+          <ContactForm key={`${user.name}:${user.email}:${user.phone}`} account={user}
+            onSaved={result => { if (token === getStoredToken()) onProfile(result, token); }} />
+        </div>
+      </Card>
+      {user.role === "doctor" ? <DoctorProfile key={user.verification_status} refresh={refresh} revision={revision} />
+        : <MedicalProfile />}
+    </>;
+  }
+  if (user.role === "patient") return <PatientDashboard {...props} onReadingChange={onReadingChange}
+    reportDate={reportDate} setReportDate={setReportDate} />;
   if (user.role === "doctor") {
-    if (section === "profile") return <DoctorProfile refresh={refresh} />;
     return <DoctorDashboard {...props} date={reportDate} setDate={setReportDate}
       accessId={accessId} setAccessId={setAccessId} />;
   }
@@ -99,7 +116,9 @@ function Workspace({ user, section, revision, refresh, inbox, setNotice }) {
   );
 }
 
-function Dashboard({ user, logout }) {
+function Dashboard({ user, logout, onProfile }) {
+  const [reportDate, setReportDate] = useState(todayISO);
+  const [adding, setAdding] = useState(false);
   const [revision, setRevision] = useState(0);
   const [inboxRevision, setInboxRevision] = useState(0);
   const [notice, setNotice] = useState("");
@@ -109,6 +128,13 @@ function Dashboard({ user, logout }) {
   const refresh = () => setRevision(value => value + 1);
   const props = { section, revision, refresh };
   const inbox = { revision: inboxRevision, refresh: () => setInboxRevision(value => value + 1) };
+
+  function handleReadingChange({ reading, message }) {
+    setAdding(false);
+    setNotice(message);
+    if (reading) setReportDate(reading.reading_date);
+    refresh();
+  }
 
   useEffect(() => {
     function navigate() {
@@ -164,9 +190,22 @@ function Dashboard({ user, logout }) {
                 </Badge>
               </div>
             </div>
-            {user.role === "patient" && section === "overview" && <ShareReports refresh={refresh} />}
+            {user.role === "patient" && ["overview", "reports", "readings"].includes(section) && (
+              <div className="flex flex-wrap gap-2">
+                {section === "overview" && <ShareReports refresh={refresh} revision={revision} />}
+                <Dialog open={adding} onOpenChange={setAdding}>
+                  <DialogTrigger asChild><Button><Plus />Add a reading</Button></DialogTrigger>
+                  <DialogContent>
+                    <DialogTitle>Add a reading</DialogTitle>
+                    <DialogDescription>Record a glucose measurement for one time slot.</DialogDescription>
+                    <GlucoseForm onSaved={handleReadingChange} />
+                  </DialogContent>
+                </Dialog>
+              </div>
+            )}
           </div>
-          <Workspace user={user} {...props} inbox={inbox} setNotice={setNotice} />
+          <Workspace user={user} {...props} inbox={inbox} onReadingChange={handleReadingChange} onProfile={onProfile}
+            reportDate={reportDate} setReportDate={setReportDate} />
         </main>
       </div>
       {notice && (
@@ -179,15 +218,19 @@ function Dashboard({ user, logout }) {
   );
 }
 
-function ProtectedDashboard({ logout }) {
+function ProtectedDashboard({ logout, login }) {
   const session = useResource("/session", 0, 30000);
   if (!session.data) return <LoadState error={session.error} retry={session.retry} />;
-  return <Dashboard key={session.data.user.id} user={session.data.user} logout={logout} />;
+  function updateProfile(result, token) {
+    login({ user: result.user, token: result.token ?? token });
+    session.reload();
+  }
+  return <Dashboard key={session.data.user.id} user={session.data.user} logout={logout} onProfile={updateProfile} />;
 }
 
 export default function App() {
   const { user, login, logout, expired } = useAuth();
   return user
-    ? <ProtectedDashboard key={user.id} logout={logout} />
+    ? <ProtectedDashboard key={user.id} logout={logout} login={login} />
     : <LoginRegister onLogin={login} expired={expired} />;
 }

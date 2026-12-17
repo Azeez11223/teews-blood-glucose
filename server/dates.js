@@ -7,7 +7,14 @@ function isCalendarDate(value) {
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function reportRange(type, date) {
+function reportRange(type, date, days) {
+    if (type === "trends" || type === "rolling") {
+        // Only the analytics chart needs the preceding comparison window.
+        const length = type === "trends" ? 2 * days : days;
+        const start = new Date(date);
+        start.setUTCDate(start.getUTCDate() - length + 1);
+        return { start: start.toISOString().slice(0, 10), end: date };
+    }
     const first = `${date.slice(0, 7)}-01`;
     if (type === "daily") return { start: date, end: date };
     if (type === "monthly") return { start: first, end: date };

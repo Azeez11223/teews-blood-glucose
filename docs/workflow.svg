@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title description">
+  <title id="title">Sweety · Patient and doctor workflow</title>
+  <desc id="description">A patient records readings and can share with a verified doctor. A directory request needs approval. A confirmed doctor code grants immediate access. The patient can revoke access at any time. Administrators have separate, audited access to glucose records.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", "Liberation Sans", Arial, sans-serif; fill: #153b3a }
+      .title { font-size: 40px; font-weight: 700; letter-spacing: -1px }
+      .heading { font-size: 26px; font-weight: 700 }
+      .label { font-size: 16px; font-weight: 700; letter-spacing: 1.7px; fill: #086b5c }
+      .copy { font-size: 20px; fill: #3f5a60 }
+      .small { font-size: 18px; fill: #436164 }
+      .card { fill: #fff; stroke: #c9ddd9; stroke-width: 2 }
+      .flow { fill: none; stroke: #11816e; stroke-width: 3; marker-end: url(#arrow) }
+      .light { fill: #e1f5ef; font-size: 20px }
+    </style>
+    <marker id="arrow" orient="auto" markerWidth="8" markerHeight="8" refX="7" refY="4"><path d="M1 1 7 4 1 7Z" fill="#11816e"/></marker>
+  </defs>
+  <rect width="1600" height="1120" fill="#f7faf9"/>
+  <rect x="48" y="30" width="56" height="56" rx="16" fill="#087562"/>
+  <path fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" d="M76 39C69 50 62 57 62 64a14 14 0 0 0 28 0c0-7-7-14-14-25Z M69 65a7 7 0 0 0 6 6"/>
+  <text x="122" y="71" class="title">Sweety · Patient and doctor workflow</text>
+  <text x="1550" y="65" text-anchor="end" class="small">Sign in with email or Google · Optional two-factor authentication</text>
+
+  <rect x="48" y="114" width="736" height="194" rx="20" class="card"/>
+  <rect x="816" y="114" width="736" height="194" rx="20" class="card"/>
+  <text x="78" y="150" class="label">01   /   PATIENT</text>
+  <text x="78" y="188" class="heading">Build a personal health record</text>
+  <text x="78" y="222" class="copy">Registration creates a permanent patient ID. Add contact details,</text>
+  <text x="78" y="251" class="copy">blood group, height, weight, conditions and past consultation files.</text>
+  <text x="78" y="280" class="copy">Log up to four readings a day. View trends and export PDF or CSV.</text>
+  <text x="846" y="150" class="label">01   /   DOCTOR</text>
+  <text x="846" y="188" class="heading">Submit professional credentials</text>
+  <text x="846" y="222" class="copy">An Admin or Super Admin reviews the doctor’s credentials.</text>
+  <text x="846" y="251" class="copy">Only active, verified doctors appear in the directory or code lookup.</text>
+  <text x="846" y="280" class="copy">Verification alone gives no access to a patient’s records.</text>
+
+  <text x="48" y="355" class="label">02   /   PATIENT CHOOSES HOW TO SHARE</text>
+  <text x="1550" y="355" class="small" text-anchor="end">Dashboard → Connect with a doctor   ·   My doctors   ·   Share reports</text>
+  <rect x="48" y="378" width="736" height="221" rx="20" fill="#faf8ff" stroke="#c9bce6" stroke-width="2"/>
+  <rect x="816" y="378" width="736" height="221" rx="20" fill="#eaf6f2" stroke="#99cdbf" stroke-width="2"/>
+  <text x="78" y="418" class="heading">A. Available doctors</text>
+  <text x="754" y="416" class="label" text-anchor="end" style="fill:#7150af">APPROVAL REQUIRED</text>
+  <text x="78" y="457" class="copy">Search by name or specialty → Connect → Send request.</text>
+  <text x="78" y="487" class="copy">The doctor sees the patient’s name and ID, but no clinical data.</text>
+  <text x="78" y="517" class="copy">On the dashboard, the doctor chooses Approve or Decline.</text>
+  <rect x="76" y="538" width="678" height="42" rx="10" fill="#ede8fa"/>
+  <text x="94" y="565" class="small" style="fill:#543b85">Declined or cancelled → no access. Only approval starts sharing.</text>
+  <text x="846" y="418" class="heading">B. Doctor code</text>
+  <text x="1522" y="416" class="label" text-anchor="end">IMMEDIATE SHARING</text>
+  <text x="846" y="457" class="copy">Enter the 12-character doctor code → Find doctor.</text>
+  <text x="846" y="487" class="copy">Check the doctor’s name and credentials before sharing.</text>
+  <text x="846" y="517" class="copy">Select Share now → Grant report access. No doctor reply is needed.</text>
+  <rect x="844" y="538" width="678" height="42" rx="10" fill="#d5eee5"/>
+  <text x="862" y="565" class="small" style="fill:#105b50">Confirmation replaces any pending request for that same doctor.</text>
+  <path class="flow" d="M416 602v44"/>
+  <path class="flow" d="M1184 602v44"/>
+
+  <rect x="48" y="650" width="1504" height="166" rx="20" fill="#104e48"/>
+  <text x="78" y="688" class="label" style="fill:#a7edd9">03   /   ACTIVE CONNECTION</text>
+  <text x="1522" y="688" class="light" text-anchor="end">The API checks the current permission on each request.</text>
+  <path d="M78 705H1522 M550 720V795 M1054 720V795" stroke="#467a73" stroke-width="2"/>
+  <g class="light">
+    <text x="78" y="744" class="light" font-weight="700">Doctor reviews records</text>
+    <text x="78" y="772" class="light">Health profile, consultation files, glucose</text>
+    <text x="78" y="797" class="light">history, trends and PDF / CSV downloads.</text>
+    <text x="580" y="744" class="light" font-weight="700">Doctor advises and follows up</text>
+    <text x="580" y="772" class="light">Send advice, schedule a follow-up and</text>
+    <text x="580" y="797" class="light">chat. Patient readings stay read-only.</text>
+    <text x="1084" y="744" class="light" font-weight="700">Patient responds</text>
+    <text x="1084" y="772" class="light">Read and acknowledge advice, reply,</text>
+    <text x="1084" y="797" class="light">track follow-ups and log new readings.</text>
+  </g>
+
+  <rect x="48" y="840" width="1504" height="94" rx="16" fill="#fff5ea" stroke="#efd3b3" stroke-width="2"/>
+  <text x="78" y="878" class="label" style="fill:#92541a">04   /   REVOKE AT ANY TIME</text>
+  <text x="78" y="911" class="copy" font-weight="600">My doctors → Revoke</text>
+  <text x="415" y="878" class="copy">New doctor reads, downloads and messages stop immediately. Already downloaded files cannot be recalled.</text>
+  <text x="415" y="909" class="copy">The patient keeps the previous chat history. Reconnecting starts a fresh conversation.</text>
+
+  <text x="48" y="982" class="label">SEPARATE ADMINISTRATIVE ACCESS</text>
+  <text x="48" y="1024" class="heading">Admin</text>
+  <text x="48" y="1056" class="copy">Review doctors, activate or deactivate accounts and view audited,</text>
+  <text x="48" y="1084" class="copy">read-only glucose history. Private chats and advice stay restricted.</text>
+  <text x="816" y="1024" class="heading">Super Admin</text>
+  <text x="816" y="1056" class="copy">All Admin permissions, plus contact and credential edits, Admin</text>
+  <text x="816" y="1084" class="copy">management, operational audit logs, analytics and reminder settings.</text>
+</svg>

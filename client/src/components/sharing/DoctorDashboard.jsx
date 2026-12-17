@@ -2,20 +2,26 @@ import { useState } from "react";
 import { Copy, RefreshCw, Users } from "lucide-react";
 import LoadState from "@/components/LoadState";
 import Reports from "@/components/reports/Reports";
+import Analytics from "@/components/reports/Analytics";
+import PatientOverview from "./PatientOverview";
+import ConnectionRequests from "./ConnectionRequests";
+import MedicalProfile from "./MedicalProfile";
 import ReadingHistory from "@/components/readings/ReadingHistory";
 import { AdviceList } from "@/components/advice/Advice";
 import Chat from "./Chat";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { todayISO } from "@/lib/date";
 import useResource from "@/hooks/useResource";
 
 export default function DoctorDashboard({ date, setDate, section, revision, refresh, accessId, setAccessId }) {
-  const { data, error, retry } = useResource("/sharing", 0, 30000);
+  const today = todayISO();
+  const overview = section === "overview";
+  const { data, error, retry, reload } = useResource(overview ? `/reports/overview?date=${today}` : "/sharing", overview ? revision : 0, 30000);
   const [copyMessage, setCopyMessage] = useState("");
 
   if (!data) return <LoadState error={error} retry={retry} />;
   const { contacts, doctorCode } = data;
-  const selected = accessId === null ? contacts[0] : contacts.find(patient => patient.access_id === accessId);
 
   async function copyCode() {
     try {
@@ -26,35 +32,39 @@ export default function DoctorDashboard({ date, setDate, section, revision, refr
     }
   }
 
+  function open(patient, destination) {
+    setAccessId(patient.access_id);
+    setDate(today);
+    location.hash = destination;
+  }
+
+  if (overview) return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-accent flex flex-wrap items-center gap-2 rounded-lg px-3 py-1 text-sm">
+          Your doctor code <code className="font-semibold tracking-wider select-all">{doctorCode}</code>
+          <Button size="icon" variant="ghost" aria-label="Copy doctor code" onClick={copyCode}><Copy /></Button>
+          {copyMessage && <span role="status">{copyMessage}</span>}
+        </div>
+        <Button variant="outline" size="sm" onClick={refresh}><RefreshCw />Refresh patients</Button>
+      </div>
+      <ConnectionRequests incoming revision={revision} refresh={refresh} />
+      <PatientOverview patients={data.patients} today={today} open={open} />
+    </>
+  );
+
+  const selected = accessId === null ? contacts[0] : contacts.find(patient => patient.access_id === accessId);
   return (
-    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
-      <Card className="min-w-0">
-        <CardHeader>
-          <CardTitle>Your doctor code</CardTitle>
-          <CardDescription>Give this code to patients to use in Share reports.</CardDescription>
-          <div className="bg-accent mt-2 flex flex-wrap items-center justify-between gap-1 rounded-lg p-2">
-            <code className="pl-1 font-semibold tracking-wider select-all">{doctorCode}</code>
-            <Button size="icon" variant="ghost" aria-label="Copy doctor code" onClick={copyCode}><Copy /></Button>
-          </div>
-          {copyMessage && <p role="status" className="text-primary text-sm">{copyMessage}</p>}
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex items-center justify-between border-t pt-3">
-            <h2 className="flex items-center gap-2 font-semibold"><Users className="size-4" />Patients ({contacts.length})</h2>
-            <Button size="icon" variant="ghost" aria-label="Refresh patients" title="Refresh patients" onClick={retry}>
-              <RefreshCw />
-            </Button>
-          </div>
-          {contacts.map((patient) => (
-            <button type="button" key={patient.id} aria-pressed={selected?.id === patient.id}
-              className="hover:bg-muted aria-pressed:bg-accent block w-full rounded-lg p-3 text-left text-sm wrap-anywhere"
-              onClick={() => setAccessId(patient.access_id)}>
-              <span className="block font-medium">{patient.name}</span>
-              <span className="text-muted-foreground">{patient.email}</span>
-            </button>
-          ))}
-        </CardContent>
-      </Card>
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      <div className="flex min-w-0 items-center gap-2">
+        <Users className="text-primary size-5 shrink-0" />
+        <select className="bg-card min-w-0 flex-1 truncate rounded-lg border p-2 text-sm" aria-label="Select patient"
+          value={selected?.access_id ?? ""} onChange={event => { setAccessId(Number(event.target.value)); setDate(today); }}>
+          {!selected && <option value="" disabled>Select patient</option>}
+          {contacts.map(p => <option key={p.access_id} value={p.access_id}>{p.name} · {p.email}</option>)}
+        </select>
+        <Button size="icon" variant="outline" aria-label="Refresh patients" onClick={reload}><RefreshCw /></Button>
+      </div>
       {selected ? (
         <section key={selected.access_id} className="grid min-w-0 gap-4">
           <div className="text-sm wrap-anywhere">
@@ -66,7 +76,11 @@ export default function DoctorDashboard({ date, setDate, section, revision, refr
             <p className="text-muted-foreground">Read-only records · {selected.granted_at
               ? `Shared ${new Date(selected.granted_at).toLocaleDateString()}` : "Existing grant"}</p>
           </div>
-          {section === "patients" && <Reports date={date} setDate={setDate} patientId={selected.id} />}
+          {section === "patients" && <>
+            <MedicalProfile patientId={selected.id} />
+            <Analytics date={date} setDate={setDate} patientId={selected.id} />
+            <Reports date={date} setDate={setDate} patientId={selected.id} />
+          </>}
           {section === "readings" && <ReadingHistory patient={selected} revision={revision} onChange={refresh} />}
           {["advice", "follow-ups"].includes(section) && (
             <AdviceList patient={selected} followUps={section === "follow-ups"} revision={revision} refresh={refresh} />

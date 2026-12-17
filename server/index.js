@@ -16,7 +16,10 @@ if (process.env.TRUST_PROXY_HOPS === "1") app.set("trust proxy", 1);
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ }));
+app.use(cors({
+    origin: process.env.CLIENT_ORIGIN || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+    exposedHeaders: ["Content-Disposition"],
+}));
 app.use(express.json({ limit: "64kb" }));
 app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -26,6 +29,7 @@ app.get("/api/session", auth, (req, res) => res.json({ user: req.user }));
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/auth/password-reset", require("./routes/password-reset"));
 app.use("/api/security/2fa", require("./routes/security"));
 
 //Glucose Reading routes
@@ -38,6 +42,8 @@ app.use("/api/chats", require("./routes/chats"));
 app.use("/api/advice", require("./routes/advice"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/doctor-profile", require("./routes/profile"));
+app.use("/api/profile", require("./routes/contact"));
+app.use("/api/profile/medical", require("./routes/medical"));
 app.use("/api/admin", require("./routes/admin"));
 
 // Test API
@@ -81,6 +87,7 @@ if (require.main === module) {
     if (process.env.NODE_ENV === "production" && Buffer.byteLength(process.env.JWT_SECRET) < 32) {
         throw new Error("Set a random JWT_SECRET of at least 32 bytes in production.");
     }
+    app.locals.mailer = require("./mail")();
     if (process.env.REDIS_URL) app.locals.reportCache = createReportCache(process.env.REDIS_URL);
     app.listen(PORT, (error) => {
         if (error) {

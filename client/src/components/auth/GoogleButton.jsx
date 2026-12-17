@@ -3,6 +3,27 @@ import { Button } from "@/components/ui/button";
 import useResource from "@/hooks/useResource";
 
 let loading;
+let initialized;
+
+// Google Identity Services has one callback per page, shared by the login,
+// registration and security screens. Only the mounted screen should receive it.
+function connectGoogle(id, clientId, receive) {
+  if (initialized?.id !== id || initialized?.clientId !== clientId) {
+    const instance = { id, clientId };
+    id.initialize({
+      client_id: clientId,
+      auto_select: false,
+      callback: response => instance.receive?.(response.credential),
+    });
+    initialized = instance;
+  }
+  const instance = initialized;
+  instance.receive = receive;
+  return () => {
+    if (instance.receive === receive) instance.receive = null;
+  };
+}
+
 function loadGoogle() {
   if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
   if (!loading) {
@@ -35,13 +56,10 @@ export default function GoogleButton({ onCredential, pending, signup = false }) 
     if (!clientId) return;
     const target = container.current;
     let active = true;
+    let disconnect;
     loadGoogle().then(id => {
       if (!active) return;
-      id.initialize({
-        client_id: clientId,
-        auto_select: false,
-        callback: response => { if (active) receive(response.credential); },
-      });
+      disconnect = connectGoogle(id, clientId, credential => receive(credential));
       id.renderButton(target, {
         type: "standard", theme: "outline", size: "large", text: signup ? "signup_with" : "signin_with",
         width: Math.min(400, target.clientWidth),
@@ -49,6 +67,7 @@ export default function GoogleButton({ onCredential, pending, signup = false }) 
     }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
+      disconnect?.();
       target.replaceChildren();
     };
   }, [clientId, signup]);

@@ -25,9 +25,9 @@ Run these commands from `client/`:
 | Location | Responsibility |
 | --- | --- |
 | [App.jsx](src/App.jsx) | Session checks, navigation and role-specific workspaces |
-| [Authentication](src/components/auth/) | Email and Google sign-in, Google Authenticator and recovery codes |
-| [Readings](src/components/readings/) and [reports](src/components/reports/) | Reading forms, paginated history, summaries and charts |
-| [Sharing](src/components/sharing/) and [advice](src/components/advice/) | Doctor profiles, access grants, private chat and follow-ups |
-| [Administration](src/components/admin/) | Doctor reviews, account management, analytics and audit history |
+| [Authentication](src/components/auth/) | Contact details, email and Google sign-in, password resets, Google Authenticator and recovery codes |
+| [Readings](src/components/readings/) and [reports](src/components/reports/) | Reading forms, paginated history, trend comparisons and PDF/CSV downloads |
+| [Sharing](src/components/sharing/) and [advice](src/components/advice/) | Health profiles, consultation uploads, doctor search, connection requests, access grants, private chat and follow-ups |
+| [Administration](src/components/admin/) | Doctor reviews, read-only glucose records, profile edits, account management, analytics and audit history |
 | [API client](src/services/api.js) and [hooks](src/hooks/) | Authenticated requests, session state and data refresh |
 | [UI components](src/components/ui/) and [styles](src/index.css) | Shared controls and light and dark themes |
